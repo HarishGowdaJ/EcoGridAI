@@ -1,0 +1,11 @@
+torch>=1.13.0
+torchvision
+numpy
+pandas
+opencv-python
+Pillow
+tqdm
+pyyaml
+scikit-learn
+segmentation-models-pytorch>=0.2.1
+albumentations>=1.0.0

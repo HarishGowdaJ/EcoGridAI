@@ -1,0 +1,81 @@
+name: Auto Retrain Model
+
+on:
+  push:
+    paths:
+      - 'data/**'
+      - 'DevOps/models/**'
+  schedule:
+    - cron: '0 0 * * *'     # daily at 00:00 UTC
+  workflow_dispatch: {}
+
+concurrency:
+  group: auto-train
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  train-or-skip:
+    runs-on: ubuntu-latest
+    env:
+      DATA_PATH: data/processed_synthetic_data_30days.csv
+      METADATA_PATH: DevOps/models/metadata.json
+      TRAIN_CMD: python -m models.train_model --data data/processed_synthetic_data_30days.csv --target co2_emission --out_dir DevOps/models --model_name model.pkl
+      # Let the workflow perform the commit step (set to "false" so check_and_train.py won't commit)
+      COMMIT_MODEL: "false"
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Setup Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.10'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Decide & Train
+        id: check_train
+        run: |
+          if [[ "${{ github.event_name }}" == "schedule" ]]; then
+            python ci/check_and_train.py --daily
+          else
+            python ci/check_and_train.py
+          fi
+
+      - name: Upload model as artifact
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ecogrid-trained-model
+          path: DevOps/models/model.pkl
+
+      - name: Commit trained model & metadata back to repo (if present)
+        if: ${{ always() }}
+        run: |
+          MODEL_PATH="DevOps/models/model.pkl"
+          META_PATH="DevOps/models/metadata.json"
+          if [ -f "$MODEL_PATH" ]; then
+            echo "Model found at $MODEL_PATH — committing back to repo (with [skip ci])..."
+            git config user.email "actions@github.com"
+            git config user.name "github-actions[bot]"
+            git add "$MODEL_PATH" "$META_PATH" || true
+            # Use [skip ci] so this push doesn't retrigger workflows
+            git commit -m "ci: update trained model [skip ci]" || echo "no changes to commit"
+            # Push using the automatically provided GITHUB_TOKEN credentials from checkout@v4
+            git push || echo "push failed (check permissions)"
+          else
+            echo "No model found at $MODEL_PATH — skipping commit-back."
+          fi
+
+      - name: Done
+        run: echo "Auto-train workflow finished"

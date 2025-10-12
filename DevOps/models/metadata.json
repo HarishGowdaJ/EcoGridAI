@@ -1,0 +1,32 @@
+{
+  "model_path": "DevOps\\models\\model.pkl",
+  "trained_at": "2025-10-12 01:02:40",
+  "train_r2": 0.9917041621500478,
+  "train_mae": 0.18388649615990468,
+  "train_rmse": 0.24403760502192684,
+  "test_r2": 0.9907970696160152,
+  "test_mae": 0.19506480501109746,
+  "test_rmse": 0.25819422296796063,
+  "algo": "LightGBM (GPU)",
+  "feature_columns": [
+    "ambient_temp",
+    "boilerload",
+    "capture_on",
+    "fuelflow",
+    "plant_type_Coal",
+    "plant_type_Natural Gas"
+  ],
+  "target_range": {
+    "min": 4.376,
+    "max": 15.0
+  },
+  "categorical_features": {
+    "plant_type": [
+      "Coal",
+      "Natural Gas"
+    ]
+  },
+  "last_trained_at": "2025-10-11T19:56:06.612932+00:00",
+  "last_row_count": 86399,
+  "last_trained_commit": "3ac03e060cea731cc8e1730096b5d2f53c4e1af4"
+}
